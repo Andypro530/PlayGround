@@ -17,6 +17,7 @@
     .brand h1 { margin:-3px 0 0; color:#fff; font-size:23px; line-height:1; letter-spacing:-1px; text-shadow:0 3px 0 #315e22, 2px 0 0 #315e22, -2px 0 0 #315e22; }
     .brand small { display:block; color:#eaffc7; margin-top:5px; font-weight:900; letter-spacing:1.5px; text-transform:uppercase; text-shadow:0 2px 0 #315e22; }
     .stats { display:flex; gap:8px; pointer-events:auto; }
+    #music { width:44px; height:44px; border:3px solid #fff; border-radius:50%; background:rgba(247,244,215,.96); box-shadow:0 4px 0 rgba(74,89,49,.35); font-size:18px; pointer-events:auto; }
     .stat { min-width:92px; padding:8px 12px 7px; background:rgba(246,242,215,.94); border:3px solid #fff; border-radius:10px; box-shadow:0 4px 0 rgba(74,89,49,.35); text-align:center; }
     .stat span { display:block; font-size:10px; font-weight:900; letter-spacing:1.2px; color:#6d7451; text-transform:uppercase; }
     .stat strong { display:block; font-size:21px; line-height:20px; }
@@ -44,7 +45,7 @@
     #start:active { transform:translateY(4px); box-shadow:0 1px 0 #397329; }
     @media (max-width:700px) {
       .topbar { left:10px; right:10px; top:8px; } .brand-mark { width:36px; height:36px; } .brand h1 { font-size:17px; } .brand small { font-size:8px; }
-      .stat { min-width:66px; padding:6px 7px; } .stat strong { font-size:17px; } .stat span { font-size:8px; }
+      .stat { min-width:66px; padding:6px 7px; } .stat strong { font-size:17px; } .stat span { font-size:8px; } #music { width:38px; height:38px; font-size:16px; }
       .panel { left:10px; bottom:10px; width:155px; padding:9px; } .controls { right:10px; bottom:10px; gap:5px; }
       .control-stack { grid-template-columns:46px 46px 46px; grid-template-rows:46px 46px; gap:4px; } .key { width:46px; height:46px; }
       #drop { width:66px; height:66px; } .panel-head b { font-size:10px; }
@@ -56,7 +57,7 @@
   <canvas id="game"></canvas>
   <div class="topbar">
     <div class="brand"><div class="brand-mark"></div><div><h1>BLOCKCRAFT</h1><small>Build your tower</small></div></div>
-    <div class="stats"><div class="stat"><span>Score</span><strong id="score">0</strong></div><div class="stat"><span>Level</span><strong id="level">1</strong></div></div>
+    <div class="stats"><button id="music" aria-label="Música activa">♪</button><div class="stat"><span>Score</span><strong id="score">0</strong></div><div class="stat"><span>Level</span><strong id="level">1</strong></div></div>
   </div>
   <div class="panel"><div class="panel-head"><b>House progress</b><span id="progress">0%</span></div><div class="progress-track"><div id="progressBar"></div></div></div>
   <div class="controls">
@@ -73,6 +74,38 @@
 <script>
 (() => {
 const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let audioContext=null, musicGain=null, musicTimer=null, musicMuted=false;
+const melody=[261.63,329.63,392.00,329.63,293.66,349.23,440.00,349.23,261.63,329.63,392.00,523.25,493.88,392.00,329.63,293.66];
+let musicStep=0;
+function initAudio(){
+  if(!audioContext){
+    audioContext=new (window.AudioContext||window.webkitAudioContext)();
+    musicGain=audioContext.createGain(); musicGain.gain.value=.10; musicGain.connect(audioContext.destination);
+  }
+  if(audioContext.state==='suspended') audioContext.resume();
+}
+function playTone(freq,duration=.18,type='triangle',volume=.15,when=0){
+  if(!audioContext||musicMuted)return;
+  const osc=audioContext.createOscillator(), gain=audioContext.createGain();
+  osc.type=type; osc.frequency.value=freq;
+  gain.gain.setValueAtTime(0, audioContext.currentTime+when);
+  gain.gain.linearRampToValueAtTime(volume,audioContext.currentTime+when+.025);
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+when+duration);
+  osc.connect(gain); gain.connect(musicGain); osc.start(audioContext.currentTime+when); osc.stop(audioContext.currentTime+when+duration+.03);
+}
+function playMusic(){
+  if(!audioContext||musicMuted||musicTimer)return;
+  const tick=()=>{
+    if(musicMuted)return;
+    playTone(melody[musicStep%melody.length],.38,'triangle',.34);
+    if(musicStep%4===0) playTone([130.81,146.83,110.00,123.47][(musicStep/4|0)%4],.70,'sine',.22);
+    if(musicStep%8===7) playTone(1046.50,.09,'sine',.12);
+    musicStep++;
+  };
+  tick(); musicTimer=setInterval(tick,420);
+}
+function stopMusic(){ if(musicTimer){clearInterval(musicTimer);musicTimer=null;} }
+function toggleMusic(){ initAudio(); musicMuted=!musicMuted; const button=document.getElementById('music'); if(musicMuted){stopMusic();button.textContent='♩';button.setAttribute('aria-label','Música silenciada');}else{playMusic();button.textContent='♪';button.setAttribute('aria-label','Música activa');} }
 const COLS=10, ROWS=18, BLOCK=4; const COLORS=['#74b84a','#d6aa54','#78aab5','#c66a55','#9a87bd','#e4c66a','#6689a8'];
 let grid, piece, next, score, level, lines, running=false, paused=false, last=0, dropCounter=0, houseLevel=0, particles=[];
 const shapes=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
@@ -81,7 +114,7 @@ addEventListener('resize',resize); resize();
 function newPiece(){ let s=next||shapes[Math.floor(Math.random()*shapes.length)].map(r=>[...r]); next=shapes[Math.floor(Math.random()*shapes.length)].map(r=>[...r]); piece={shape:s,x:Math.floor((COLS-s[0].length)/2),y:0,color:Math.floor(Math.random()*COLORS.length)}; if(collides()) endGame(); }
 function reset(){ grid=Array.from({length:ROWS},()=>Array(COLS).fill(null)); piece=null; next=null; score=0; level=1; lines=0; houseLevel=0; particles=[]; updateStats(); newPiece(); running=true; paused=false; document.getElementById('overlay').classList.add('hidden'); }
 function collides(dx=0,dy=0,s=piece.shape){ for(let y=0;y<s.length;y++) for(let x=0;x<s[y].length;x++) if(s[y][x]){ let gx=piece.x+x+dx,gy=piece.y+y+dy; if(gx<0||gx>=COLS||gy>=ROWS||(gy>=0&&grid[gy][gx])) return true; } return false; }
-function merge(){ piece.shape.forEach((r,y)=>r.forEach((v,x)=>{if(v&&piece.y+y>=0)grid[piece.y+y][piece.x+x]={c:piece.color};})); burst((piece.x+1)*getCell(),(piece.y+1)*getCell(),COLORS[piece.color]); clearLines(); newPiece(); }
+function merge(){ piece.shape.forEach((r,y)=>r.forEach((v,x)=>{if(v&&piece.y+y>=0)grid[piece.y+y][piece.x+x]={c:piece.color};})); burst((piece.x+1)*getCell(),(piece.y+1)*getCell(),COLORS[piece.color]); if(audioContext&&!musicMuted)playTone(220,.10,'square',.12); clearLines(); newPiece(); }
 function clearLines(){ let c=0; for(let y=ROWS-1;y>=0;y--) if(grid[y].every(Boolean)){ grid.splice(y,1); grid.unshift(Array(COLS).fill(null)); c++; y++; } if(c){ lines+=c; score+=[0,100,300,500,800][c]*level; level=1+Math.floor(lines/5); houseLevel=Math.min(100,lines*12); burstCenter(); updateStats(); } }
 function updateStats(){ document.getElementById('score').textContent=score; document.getElementById('level').textContent=level; document.getElementById('progress').textContent=houseLevel+'%'; document.getElementById('progressBar').style.width=houseLevel+'%'; }
 function rotate(){ let s=piece.shape[0].map((_,i)=>piece.shape.map(r=>r[i]).reverse()); if(!collides(0,0,s)) piece.shape=s; }
@@ -110,7 +143,9 @@ function draw(){ drawBackground(); let b=boardPos(); ctx.fillStyle='rgba(51,85,5
 function loop(t=0){ let dt=t-last;last=t;if(running&&!paused){dropCounter+=dt;if(dropCounter>Math.max(130,650-(level-1)*48)){soft();dropCounter=0;}}draw();requestAnimationFrame(loop);}
 addEventListener('keydown',e=>{if(!running)return; if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','w','a','s','d','W','A','S','D'].includes(e.key))e.preventDefault(); if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')move(-1);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')move(1);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')soft();if(e.key==='ArrowUp'||e.key==='w'||e.key==='W'||e.key===' ')rotate();});
 document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault(); if(!running)return;let a=b.dataset.action;if(a==='left')move(-1);if(a==='right')move(1);if(a==='down')soft();if(a==='rotate')rotate();if(a==='drop')drop();}));
-document.getElementById('start').addEventListener('click',reset); reset(); running=false; document.getElementById('overlay').classList.remove('hidden'); loop();
+document.getElementById('start').addEventListener('click',()=>{initAudio();playMusic();reset();});
+document.getElementById('music').addEventListener('click',toggleMusic);
+reset(); running=false; document.getElementById('overlay').classList.remove('hidden'); loop();
 })();
 </script>
 </body>
