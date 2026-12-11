@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Blockcraft Towers</title>
+  <style>
+    :root { --ink:#162514; --cream:#f4f0d7; --gold:#f6c84a; --green:#5eaa3a; }
+    * { box-sizing:border-box; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; }
+    body { font-family:"Trebuchet MS", Arial, sans-serif; background:#8dc7e8; color:var(--ink); user-select:none; }
+    #app { position:relative; width:100%; height:100%; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; }
+    .topbar { position:absolute; z-index:5; left:20px; right:20px; top:16px; display:flex; align-items:flex-start; justify-content:space-between; pointer-events:none; }
+    .brand { display:flex; align-items:center; gap:10px; filter:drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+    .brand-mark { width:44px; height:44px; border:3px solid #fff; border-radius:10px; background:linear-gradient(135deg,#76bb42 0 50%,#4d8e31 50%); box-shadow:0 4px 0 #315e22; image-rendering:pixelated; }
+    .brand h1 { margin:-3px 0 0; color:#fff; font-size:23px; line-height:1; letter-spacing:-1px; text-shadow:0 3px 0 #315e22, 2px 0 0 #315e22, -2px 0 0 #315e22; }
+    .brand small { display:block; color:#eaffc7; margin-top:5px; font-weight:900; letter-spacing:1.5px; text-transform:uppercase; text-shadow:0 2px 0 #315e22; }
+    .stats { display:flex; gap:8px; pointer-events:auto; }
+    .stat { min-width:92px; padding:8px 12px 7px; background:rgba(246,242,215,.94); border:3px solid #fff; border-radius:10px; box-shadow:0 4px 0 rgba(74,89,49,.35); text-align:center; }
+    .stat span { display:block; font-size:10px; font-weight:900; letter-spacing:1.2px; color:#6d7451; text-transform:uppercase; }
+    .stat strong { display:block; font-size:21px; line-height:20px; }
+    .panel { position:absolute; z-index:6; left:22px; bottom:22px; width:205px; padding:13px 13px 12px; background:rgba(247,244,215,.94); border:3px solid #fff; border-radius:14px; box-shadow:0 6px 0 rgba(67,87,47,.28); }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .panel-head b { font-size:12px; letter-spacing:.8px; text-transform:uppercase; }
+    #progress { font-size:11px; font-weight:900; color:#638b34; }
+    .progress-track { height:9px; border-radius:99px; overflow:hidden; background:#c7c99f; border:2px solid #afb487; }
+    #progressBar { height:100%; width:0%; background:linear-gradient(90deg,#72b83e,#a4d45a); transition:width .25s; }
+    .controls { position:absolute; z-index:7; right:22px; bottom:22px; display:flex; align-items:flex-end; gap:9px; }
+    .control-stack { display:grid; grid-template-columns:54px 54px 54px; grid-template-rows:54px 54px; gap:6px; }
+    button { border:0; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .key { width:54px; height:54px; border:3px solid #fff; border-radius:12px; background:rgba(247,244,215,.96); box-shadow:0 5px 0 rgba(67,87,47,.42); color:#435b30; font-size:21px; font-weight:900; }
+    .key:active { transform:translateY(4px); box-shadow:0 1px 0 rgba(67,87,47,.42); }
+    .up { grid-column:2; } .left { grid-column:1; grid-row:2; } .down { grid-column:2; grid-row:2; } .right { grid-column:3; grid-row:2; }
+    #drop { width:78px; height:78px; border-radius:50%; background:#f5c94b; color:#694713; border:4px solid #fff4bd; box-shadow:0 7px 0 #a96d20, 0 10px 18px rgba(61,73,42,.25); font-size:13px; line-height:13px; text-transform:uppercase; }
+    #drop:active { transform:translateY(5px); box-shadow:0 2px 0 #a96d20; }
+    #overlay { position:absolute; z-index:10; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(95,143,167,.25); backdrop-filter:blur(3px); }
+    #overlay.hidden { display:none; }
+    .card { width:min(420px, calc(100% - 36px)); text-align:center; padding:26px 28px 24px; border:5px solid #fff; border-radius:18px; background:#f7f2d2; box-shadow:0 12px 0 rgba(57,79,42,.25), 0 20px 50px rgba(38,73,87,.22); }
+    .card .cube { margin:-52px auto 9px; width:76px; height:76px; border:5px solid #fff; border-radius:12px; background:linear-gradient(135deg,#77bd43 0 48%,#4d8d31 48%); box-shadow:0 7px 0 #315d23; transform:rotate(-4deg); }
+    .card h2 { margin:4px 0 6px; font-size:34px; letter-spacing:-1.5px; }
+    .card p { margin:0 0 18px; color:#687052; font-weight:700; }
+    #start { padding:12px 28px; border-radius:10px; background:#65aa38; color:#fff; border:3px solid #a4d65d; box-shadow:0 5px 0 #397329; text-transform:uppercase; font-weight:900; letter-spacing:1px; }
+    #start:active { transform:translateY(4px); box-shadow:0 1px 0 #397329; }
+    @media (max-width:700px) {
+      .topbar { left:10px; right:10px; top:8px; } .brand-mark { width:36px; height:36px; } .brand h1 { font-size:17px; } .brand small { font-size:8px; }
+      .stat { min-width:66px; padding:6px 7px; } .stat strong { font-size:17px; } .stat span { font-size:8px; }
+      .panel { left:10px; bottom:10px; width:155px; padding:9px; } .controls { right:10px; bottom:10px; gap:5px; }
+      .control-stack { grid-template-columns:46px 46px 46px; grid-template-rows:46px 46px; gap:4px; } .key { width:46px; height:46px; }
+      #drop { width:66px; height:66px; } .panel-head b { font-size:10px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div class="topbar">
+    <div class="brand"><div class="brand-mark"></div><div><h1>BLOCKCRAFT</h1><small>Build your tower</small></div></div>
+    <div class="stats"><div class="stat"><span>Score</span><strong id="score">0</strong></div><div class="stat"><span>Level</span><strong id="level">1</strong></div></div>
+  </div>
+  <div class="panel"><div class="panel-head"><b>House progress</b><span id="progress">0%</span></div><div class="progress-track"><div id="progressBar"></div></div></div>
+  <div class="controls">
+    <div class="control-stack">
+      <button class="key up" data-action="rotate" aria-label="Rotate">↻</button>
+      <button class="key left" data-action="left" aria-label="Left">◀</button>
+      <button class="key down" data-action="down" aria-label="Down">▼</button>
+      <button class="key right" data-action="right" aria-label="Right">▶</button>
+    </div>
+    <button id="drop" data-action="drop">Drop</button>
+  </div>
+  <div id="overlay"><div class="card"><div class="cube"></div><h2 id="title">Build the House</h2><p id="message">Stack the blocks. Complete rows to raise the roof!</p><button id="start">Start building</button></div></div>
+</div>
+<script>
+(() => {
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+const COLS=10, ROWS=18, BLOCK=4; const COLORS=['#74b84a','#d6aa54','#78aab5','#c66a55','#9a87bd','#e4c66a','#6689a8'];
+let grid, piece, next, score, level, lines, running=false, paused=false, last=0, dropCounter=0, houseLevel=0, particles=[];
+const shapes=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]];
+function resize(){ const d=Math.min(window.devicePixelRatio||1,2); canvas.width=innerWidth*d; canvas.height=innerHeight*d; canvas.style.width=innerWidth+'px'; canvas.style.height=innerHeight+'px'; ctx.setTransform(d,0,0,d,0,0); }
+addEventListener('resize',resize); resize();
+function newPiece(){ let s=next||shapes[Math.floor(Math.random()*shapes.length)].map(r=>[...r]); next=shapes[Math.floor(Math.random()*shapes.length)].map(r=>[...r]); piece={shape:s,x:Math.floor((COLS-s[0].length)/2),y:0,color:Math.floor(Math.random()*COLORS.length)}; if(collides()) endGame(); }
+function reset(){ grid=Array.from({length:ROWS},()=>Array(COLS).fill(null)); piece=null; next=null; score=0; level=1; lines=0; houseLevel=0; particles=[]; updateStats(); newPiece(); running=true; paused=false; document.getElementById('overlay').classList.add('hidden'); }
+function collides(dx=0,dy=0,s=piece.shape){ for(let y=0;y<s.length;y++) for(let x=0;x<s[y].length;x++) if(s[y][x]){ let gx=piece.x+x+dx,gy=piece.y+y+dy; if(gx<0||gx>=COLS||gy>=ROWS||(gy>=0&&grid[gy][gx])) return true; } return false; }
+function merge(){ piece.shape.forEach((r,y)=>r.forEach((v,x)=>{if(v&&piece.y+y>=0)grid[piece.y+y][piece.x+x]={c:piece.color};})); burst((piece.x+1)*getCell(),(piece.y+1)*getCell(),COLORS[piece.color]); clearLines(); newPiece(); }
+function clearLines(){ let c=0; for(let y=ROWS-1;y>=0;y--) if(grid[y].every(Boolean)){ grid.splice(y,1); grid.unshift(Array(COLS).fill(null)); c++; y++; } if(c){ lines+=c; score+=[0,100,300,500,800][c]*level; level=1+Math.floor(lines/5); houseLevel=Math.min(100,lines*12); burstCenter(); updateStats(); } }
+function updateStats(){ document.getElementById('score').textContent=score; document.getElementById('level').textContent=level; document.getElementById('progress').textContent=houseLevel+'%'; document.getElementById('progressBar').style.width=houseLevel+'%'; }
+function rotate(){ let s=piece.shape[0].map((_,i)=>piece.shape.map(r=>r[i]).reverse()); if(!collides(0,0,s)) piece.shape=s; }
+function move(dx){ if(!collides(dx,0)) piece.x+=dx; }
+function soft(){ if(!collides(0,1)){piece.y++;score++;updateStats();}else merge(); }
+function drop(){ while(!collides(0,1)) piece.y++; score+=2; updateStats(); merge(); }
+function endGame(){ running=false; document.getElementById('title').textContent='House paused'; document.getElementById('message').textContent='The blocks reached the sky! Try a sturdier build.'; document.getElementById('start').textContent='Build again'; document.getElementById('overlay').classList.remove('hidden'); }
+function getCell(){ let boardH=Math.min(innerHeight*.78,ROWS*38); return Math.floor(boardH/ROWS); }
+function boardPos(){ let cell=getCell(),w=cell*COLS,h=cell*ROWS; return {x:innerWidth/2-w/2,y:innerHeight*.53-h/2,cell,w,h}; }
+function burst(x,y,color){ for(let i=0;i<8;i++) particles.push({x,y,vx:(Math.random()-0.5)*4,vy:-Math.random()*4-1,c:color,a:1}); }
+function burstCenter(){ let b=boardPos(); burst(b.x+b.w/2,b.y+b.h*.85,'#f6d45a'); }
+function drawBlock(x,y,c,cell,ghost=false){ let px=x*cell,py=y*cell,g=ctx.createLinearGradient(px,py,px+cell,py+cell); g.addColorStop(0,shade(c,28)); g.addColorStop(.55,c); g.addColorStop(1,shade(c,-18)); ctx.globalAlpha=ghost?.28:1; ctx.fillStyle=g; ctx.fillRect(px+1,py+1,cell-2,cell-2); ctx.fillStyle='rgba(255,255,255,.22)'; ctx.fillRect(px+3,py+3,cell-6,4); ctx.fillStyle='rgba(0,0,0,.10)'; ctx.fillRect(px+cell-5,py+5,4,cell-7); ctx.strokeStyle='rgba(42,71,38,.14)'; ctx.lineWidth=1; ctx.strokeRect(px+1.5,py+1.5,cell-3,cell-3); ctx.globalAlpha=1; }
+function shade(hex,pct){ let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+pct)),g=Math.max(0,Math.min(255,(n>>8&255)+pct)),b=Math.max(0,Math.min(255,(n&255)+pct)); return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0'); }
+function drawBackground(){ const w=innerWidth,h=innerHeight; let sky=ctx.createLinearGradient(0,0,0,h); sky.addColorStop(0,'#8bd0ed'); sky.addColorStop(.68,'#bfe4ef'); sky.addColorStop(.69,'#91bd62'); sky.addColorStop(1,'#668d3f'); ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#f7fbcc';ctx.beginPath();ctx.arc(w*.82,h*.15,38,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<5;i++){let x=(i*260+50)% (w+180),y=70+(i%3)*42;ctx.beginPath();ctx.arc(x,y,25,0,7);ctx.arc(x+25,y-8,31,0,7);ctx.arc(x+58,y,24,0,7);ctx.fill();}
+  ctx.fillStyle='#77a94d'; ctx.fillRect(0,h*.69,w,h*.31); for(let i=0;i<18;i++){let x=i*w/17;ctx.fillStyle=i%2?'#89b85a':'#96c46a';ctx.beginPath();ctx.moveTo(x,h*.72);ctx.lineTo(x+30,h*.58-Math.sin(i)*25);ctx.lineTo(x+60,h*.72);ctx.fill();}
+}
+function drawHouse(){ let b=boardPos(), base=boardPos().y+boardPos().h, left=b.x-b.cell*1.0, width=b.w*1.05; let roofStage=Math.min(5,Math.floor(houseLevel/20)); if(houseLevel>0){ctx.save();ctx.globalAlpha=.18;ctx.fillStyle='#315d23';ctx.fillRect(left,base-40,width,40);ctx.restore();}
+}
+function draw(){ drawBackground(); let b=boardPos(); ctx.fillStyle='rgba(51,85,55,.18)';ctx.fillRect(b.x-8,b.y-8,b.w+16,b.h+16);ctx.fillStyle='#d9d6af';ctx.fillRect(b.x,b.y,b.w,b.h); ctx.strokeStyle='rgba(82,106,65,.12)';ctx.lineWidth=1;for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(b.x+x*b.cell,b.y);ctx.lineTo(b.x+x*b.cell,b.y+b.h);ctx.stroke()}for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(b.x,b.y+y*b.cell);ctx.lineTo(b.x+b.w,b.y+y*b.cell);ctx.stroke()}
+  grid.forEach((r,y)=>r.forEach((v,x)=>{if(v)drawBlock(b.x+x*b.cell,b.y+y*b.cell,COLORS[v.c],b.cell);}));
+  if(piece){let gy=piece.y;while(!collides(0,gy-piece.y+1))gy++;piece.shape.forEach((r,y)=>r.forEach((v,x)=>{if(v){drawBlock(b.x+(piece.x+x)*b.cell,b.y+gy*b.cell,COLORS[piece.color],b.cell,true);drawBlock(b.x+(piece.x+x)*b.cell,b.y+(piece.y+y)*b.cell,COLORS[piece.color],b.cell,false);}}));}
+  drawHouse(); particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.a-=.025;ctx.globalAlpha=Math.max(0,p.a);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,6,6);});ctx.globalAlpha=1;particles=particles.filter(p=>p.a>0);
+}
+function loop(t=0){ let dt=t-last;last=t;if(running&&!paused){dropCounter+=dt;if(dropCounter>Math.max(130,650-(level-1)*48)){soft();dropCounter=0;}}draw();requestAnimationFrame(loop);}
+addEventListener('keydown',e=>{if(!running)return; if(['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' ','w','a','s','d','W','A','S','D'].includes(e.key))e.preventDefault(); if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')move(-1);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')move(1);if(e.key==='ArrowDown'||e.key==='s'||e.key==='S')soft();if(e.key==='ArrowUp'||e.key==='w'||e.key==='W'||e.key===' ')rotate();});
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault(); if(!running)return;let a=b.dataset.action;if(a==='left')move(-1);if(a==='right')move(1);if(a==='down')soft();if(a==='rotate')rotate();if(a==='drop')drop();}));
+document.getElementById('start').addEventListener('click',reset); reset(); running=false; document.getElementById('overlay').classList.remove('hidden'); loop();
+})();
+</script>
+</body>
+</html>
