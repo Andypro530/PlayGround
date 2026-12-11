@@ -21,13 +21,13 @@
     .stat { min-width:92px; padding:8px 12px 7px; background:rgba(246,242,215,.94); border:3px solid #fff; border-radius:10px; box-shadow:0 4px 0 rgba(74,89,49,.35); text-align:center; }
     .stat span { display:block; font-size:10px; font-weight:900; letter-spacing:1.2px; color:#6d7451; text-transform:uppercase; }
     .stat strong { display:block; font-size:21px; line-height:20px; }
-    .panel { position:absolute; z-index:6; left:22px; bottom:22px; width:205px; padding:13px 13px 12px; background:rgba(247,244,215,.94); border:3px solid #fff; border-radius:14px; box-shadow:0 6px 0 rgba(67,87,47,.28); }
+    .panel { position:absolute; z-index:6; left:22px; bottom:calc(8px + env(safe-area-inset-bottom)); width:205px; padding:13px 13px 12px; background:rgba(247,244,215,.94); border:3px solid #fff; border-radius:14px; box-shadow:0 6px 0 rgba(67,87,47,.28); }
     .panel-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
     .panel-head b { font-size:12px; letter-spacing:.8px; text-transform:uppercase; }
     #progress { font-size:11px; font-weight:900; color:#638b34; }
     .progress-track { height:9px; border-radius:99px; overflow:hidden; background:#c7c99f; border:2px solid #afb487; }
     #progressBar { height:100%; width:0%; background:linear-gradient(90deg,#72b83e,#a4d45a); transition:width .25s; }
-    .controls { position:absolute; z-index:7; right:22px; bottom:22px; display:flex; align-items:flex-end; gap:9px; }
+    .controls { position:absolute; z-index:7; right:22px; bottom:calc(8px + env(safe-area-inset-bottom)); display:flex; align-items:flex-end; gap:9px; }
     .control-stack { display:grid; grid-template-columns:54px 54px 54px; grid-template-rows:54px 54px; gap:6px; }
     button { border:0; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
     .key { width:54px; height:54px; border:3px solid #fff; border-radius:12px; background:rgba(247,244,215,.96); box-shadow:0 5px 0 rgba(67,87,47,.42); color:#435b30; font-size:21px; font-weight:900; }
@@ -46,7 +46,7 @@
     @media (max-width:700px) {
       .topbar { left:10px; right:10px; top:8px; } .brand-mark { width:36px; height:36px; } .brand h1 { font-size:17px; } .brand small { font-size:8px; }
       .stat { min-width:66px; padding:6px 7px; } .stat strong { font-size:17px; } .stat span { font-size:8px; } #music { width:38px; height:38px; font-size:16px; }
-      .panel { left:10px; bottom:10px; width:155px; padding:9px; } .controls { right:10px; bottom:10px; gap:5px; }
+      .panel { left:10px; bottom:calc(4px + env(safe-area-inset-bottom)); width:155px; padding:9px; } .controls { right:10px; bottom:calc(4px + env(safe-area-inset-bottom)); gap:5px; }
       .control-stack { grid-template-columns:46px 46px 46px; grid-template-rows:46px 46px; gap:4px; } .key { width:46px; height:46px; }
       #drop { width:66px; height:66px; } .panel-head b { font-size:10px; }
     }
